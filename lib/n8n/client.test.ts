@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createWorkflow, sanitizeForUpdate, sanitizeSettings, testConnection } from "./client.ts";
+import { createWorkflow, listWorkflows, sanitizeForUpdate, sanitizeSettings, testConnection } from "./client.ts";
 import type { N8nWorkflow } from "./agent-node.ts";
 
 /** Runs `fn` with fetch stubbed, returning the single captured request. */
@@ -136,4 +136,19 @@ test("testConnection reads a workflow back, so a list-only key fails at the test
     "https://n8n.test/api/v1/workflows?limit=1",
     "https://n8n.test/api/v1/workflows/wf1",
   ]);
+});
+
+test("listWorkflows leaves out archived workflows, which n8n refuses to update", async () => {
+  const body = {
+    data: [
+      { id: "old", name: "IA mensajes Valcasa", active: false, isArchived: true },
+      { id: "live", name: "IA mensajes Valcasa", active: true, isArchived: false },
+    ],
+    nextCursor: null,
+  };
+  let list: Awaited<ReturnType<typeof listWorkflows>> = [];
+  await captureRequest(body, async () => {
+    list = await listWorkflows({ baseUrl: "https://n8n.example", apiKey: "k" });
+  });
+  assert.deepEqual(list, [{ id: "live", name: "IA mensajes Valcasa", active: true }]);
 });

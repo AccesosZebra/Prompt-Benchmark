@@ -102,7 +102,10 @@ export async function listWorkflows(creds: N8nConnectionCreds): Promise<Workflow
     const res = await ensureOk(await request(creds, qs), "Listar flujos");
     const body = await res.json();
     const rows: any[] = Array.isArray(body?.data) ? body.data : [];
-    for (const w of rows) out.push({ id: String(w.id), name: w.name, active: !!w.active });
+    // The public API lists archived workflows too, and n8n rejects any PUT to them.
+    for (const w of rows) {
+      if (!w.isArchived) out.push({ id: String(w.id), name: w.name, active: !!w.active });
+    }
     cursor = body?.nextCursor ?? null;
     if (!cursor) break;
   }
