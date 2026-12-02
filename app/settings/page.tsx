@@ -20,6 +20,7 @@ import { N8nConnectionRow } from "@/components/settings/N8nConnectionRow";
 import { N8nConnectionFormModal } from "@/components/settings/N8nConnectionFormModal";
 import { ComposerSettingsCard } from "@/components/settings/ComposerSettingsCard";
 import { GoogleChatCard, type GoogleChatConfig } from "@/components/settings/GoogleChatCard";
+import { LeadzCard, type LeadzConfig } from "@/components/settings/LeadzCard";
 import { ESTADOS_CONTRACT } from "@/lib/estados";
 import { MESSAGE_SPLIT_CONTRACT } from "@/lib/prompts/message-split";
 import { EDITOR_PERSONA } from "@/lib/prompts/editor-persona";
@@ -47,6 +48,7 @@ export default function SettingsPage() {
   const [connections, setConnections] = useState<MaskedConnection[]>([]);
   const [composerSettings, setComposerSettings] = useState<ComposerSettings | null>(null);
   const [chatConfig, setChatConfig] = useState<GoogleChatConfig | null>(null);
+  const [leadzConfig, setLeadzConfig] = useState<LeadzConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -70,13 +72,14 @@ export default function SettingsPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [pRes, rRes, oRes, cRes, csRes, gcRes] = await Promise.all([
+      const [pRes, rRes, oRes, cRes, csRes, gcRes, lzRes] = await Promise.all([
         fetch("/api/providers"),
         fetch("/api/role-defaults"),
         fetch("/api/prompt-overrides"),
         fetch("/api/integrations/n8n?scope=all"),
         fetch("/api/composer-settings"),
         fetch("/api/integrations/google-chat"),
+        fetch("/api/integrations/leadz"),
       ]);
       if (!pRes.ok) throw new Error(await resError(pRes, "Error al cargar proveedores."));
       if (!rRes.ok) throw new Error(await resError(rRes, "Error al cargar roles."));
@@ -96,6 +99,7 @@ export default function SettingsPage() {
       // A failure here must not blank the whole page: the notifications are a
       // convenience and the rest of Settings is not.
       setChatConfig(gcRes.ok ? await gcRes.json() : null);
+      setLeadzConfig(lzRes.ok ? await lzRes.json() : null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Error al cargar los datos.");
     } finally {
@@ -259,6 +263,10 @@ export default function SettingsPage() {
           />
         )}
       </CollapsibleCard>
+
+      {!loading && !loadError && leadzConfig && (
+        <LeadzCard config={leadzConfig} onSaved={setLeadzConfig} onToast={showToast} />
+      )}
 
       {!loading && !loadError && chatConfig && (
         <GoogleChatCard config={chatConfig} onSaved={setChatConfig} onToast={showToast} />
