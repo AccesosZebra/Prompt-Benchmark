@@ -31,6 +31,7 @@ import { FileUpload } from "@/components/editor/FileUpload";
 import { FinalizeButton } from "@/components/editor/FinalizeButton";
 import { FinalizeCreatorButton } from "@/components/creator/FinalizeCreatorButton";
 import { resError } from "@/lib/res-error";
+import { leadzSyncMessage } from "@/lib/leadz/messages";
 
 type Mode = "editor" | "creator";
 
@@ -798,6 +799,12 @@ export function SessionChat({
     try {
       const res = await fetch(`/api/versions/${finalizedVersion.id}/promote`, { method: "POST" });
       if (!res.ok) throw new Error(await resError(res, "No se pudo promover."));
+      const promoted = await res.json();
+      // A LeadZ client was already sent to its instance by the promote route.
+      if (promoted.leadz) {
+        showToast(`${finalizedVersion.number} marcada como producción. ${leadzSyncMessage(promoted.leadz)}`, 7000);
+        return;
+      }
       showToast(`${finalizedVersion.number} marcada como producción.`);
       const bRes = await fetch(`/api/clients/${session.client_id}/n8n-bindings`);
       if (bRes.ok) {

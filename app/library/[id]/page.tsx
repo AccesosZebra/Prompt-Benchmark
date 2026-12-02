@@ -19,6 +19,7 @@ import { computeNextNumber } from "@/lib/version-utils";
 import { relativeTimeEs } from "@/lib/format";
 import { isNewVersion, N8N_HOST_LABEL } from "@/lib/badges";
 import { LeadzInstanceCard } from "@/components/library/LeadzInstanceCard";
+import { leadzSyncMessage } from "@/lib/leadz/messages";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -148,9 +149,9 @@ export default function ClientDetailPage() {
     return () => clearTimeout(timer);
   }, [content, detail, id]);
 
-  function showToast(message: string) {
+  function showToast(message: string, durationMs = 2500) {
     setToast(message);
-    window.setTimeout(() => setToast(null), 2500);
+    window.setTimeout(() => setToast(null), durationMs);
   }
 
   async function copyProduction() {
@@ -295,10 +296,16 @@ export default function ClientDetailPage() {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? "No se pudo promover la versión.");
       }
+      const promoted = await res.json();
       setPromoteTarget(null);
       await load();
       // Keep the just-promoted version in view (load() would default to latest).
       setSelectedVersionId(v.id);
+      // A LeadZ client was already sent to its instance by the promote route.
+      if (promoted.leadz) {
+        showToast(`${v.version_number} marcada como producción. ${leadzSyncMessage(promoted.leadz)}`, 7000);
+        return;
+      }
       showToast(`${v.version_number} marcada como producción.`);
       // If the client has any n8n bindings (API or manual), offer to deploy now.
       try {
