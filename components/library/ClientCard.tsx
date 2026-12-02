@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { IconPencil, IconCopy, IconTrash, IconPlugConnectedX } from "@tabler/icons-react";
 import type { ClientSummary } from "@/lib/db/clients";
 import { relativeTimeEs } from "@/lib/format";
-import { isNewClient, isNewVersion, N8N_HOST_LABEL } from "@/lib/badges";
+import { isNewClient, isNewVersion, hostLabel } from "@/lib/badges";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 
 type Props = {
@@ -129,7 +129,7 @@ export function ClientCard({
         <span className="row-name">
           {client.name}
           {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
-          <Badge variant="n8n">{N8N_HOST_LABEL[client.n8n_host]}</Badge>
+          <Badge variant="n8n">{hostLabel(client)}</Badge>
           {pendingIcon}
         </span>
         <span className="row-segment">{client.segment || "-"}</span>
@@ -146,7 +146,7 @@ export function ClientCard({
       <div className="client-card-top">
         <span className="row-between" style={{ gap: 6 }}>
           {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
-          <Badge variant="n8n">{N8N_HOST_LABEL[client.n8n_host]}</Badge>
+          <Badge variant="n8n">{hostLabel(client)}</Badge>
           {pendingIcon}
         </span>
         {actions}

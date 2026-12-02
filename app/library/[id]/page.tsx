@@ -18,6 +18,7 @@ import type { VersionListItem } from "@/lib/db/versions";
 import { computeNextNumber } from "@/lib/version-utils";
 import { relativeTimeEs } from "@/lib/format";
 import { isNewVersion, N8N_HOST_LABEL } from "@/lib/badges";
+import { LeadzInstanceCard } from "@/components/library/LeadzInstanceCard";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -626,14 +627,19 @@ export default function ClientDetailPage() {
               {detail.account ? `Cuenta: ${detail.account}` : "Añadir cuenta"}
             </button>
           )}
-          <button
-            type="button"
-            className="n8n-host-toggle"
-            title="Clic para cambiar dónde vive el agente"
-            onClick={toggleN8nHost}
-          >
-            <Badge variant="n8n">{N8N_HOST_LABEL[detail.n8n_host]}</Badge>
-          </button>
+          {/* A LeadZ agent lives inside LeadZ: there is no n8n host to toggle. */}
+          {detail.crm === "leadz" ? (
+            <Badge variant="n8n">LeadZ</Badge>
+          ) : (
+            <button
+              type="button"
+              className="n8n-host-toggle"
+              title="Clic para cambiar dónde vive el agente"
+              onClick={toggleN8nHost}
+            >
+              <Badge variant="n8n">{N8N_HOST_LABEL[detail.n8n_host]}</Badge>
+            </button>
+          )}
         </div>
         <div className="header-actions">
           <Button
@@ -873,41 +879,54 @@ export default function ClientDetailPage() {
               key when they gave one, by hand otherwise, so the deployment card
               shows either way. Herramientas is ours either way, which is why it
               sits last on both branches. */}
-          {detail.n8n_host === "own" && (
+          {/* LeadZ (Sprint 19): no n8n and no history table, so the only
+              deploy card is the instance the prompt is sent to. */}
+          {detail.crm === "leadz" ? (
+            <LeadzInstanceCard
+              clientId={id}
+              instanceId={detail.leadz_instance_id}
+              onChanged={load}
+              onToast={showToast}
+            />
+          ) : (
             <>
-              <ClientN8nConnection clientId={id} />
-              <OwnN8nHandoff
+              {detail.n8n_host === "own" && (
+                <>
+                  <ClientN8nConnection clientId={id} />
+                  <OwnN8nHandoff
+                    clientId={id}
+                    clientName={detail.name}
+                    crm={detail.crm}
+                    onCrmChange={changeCrm}
+                  />
+                </>
+              )}
+              <N8nDeploymentCard
                 clientId={id}
-                clientName={detail.name}
-                crm={detail.crm}
-                onCrmChange={changeCrm}
+                canDuplicate={detail.n8n_host === "zebra"}
+                productionVersion={
+                  detail.production_version
+                    ? {
+                        id: detail.production_version.id,
+                        version_number: detail.production_version.version_number,
+                        content: detail.production_version.content,
+                      }
+                    : null
+                }
+                onRequestSync={() => {
+                  if (!detail.production_version) return;
+                  setSyncTarget({
+                    versionId: detail.production_version.id,
+                    versionNumber: detail.production_version.version_number,
+                    versionContent: detail.production_version.content,
+                  });
+                }}
               />
+              <N8nSyncHistory clientId={id} />
+              {detail.n8n_host === "zebra" && (
+                <ConversationHistory clientId={id} clientName={detail.name} />
+              )}
             </>
-          )}
-          <N8nDeploymentCard
-            clientId={id}
-            canDuplicate={detail.n8n_host === "zebra"}
-            productionVersion={
-              detail.production_version
-                ? {
-                    id: detail.production_version.id,
-                    version_number: detail.production_version.version_number,
-                    content: detail.production_version.content,
-                  }
-                : null
-            }
-            onRequestSync={() => {
-              if (!detail.production_version) return;
-              setSyncTarget({
-                versionId: detail.production_version.id,
-                versionNumber: detail.production_version.version_number,
-                versionContent: detail.production_version.content,
-              });
-            }}
-          />
-          <N8nSyncHistory clientId={id} />
-          {detail.n8n_host === "zebra" && (
-            <ConversationHistory clientId={id} clientName={detail.name} />
           )}
           <ClientToolsCard clientId={id} />
         </aside>
@@ -940,21 +959,23 @@ export default function ClientDetailPage() {
                 </Button>
                 {/* Push any version, not just production: a freshly bound flow
                     needs its prompt pushed once without promoting again. */}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<IconPlugConnected size={14} />}
-                  onClick={() =>
-                    setSyncTarget({
-                      versionId: viewingVersion.id,
-                      versionNumber: viewingVersion.version_number,
-                      versionContent: viewingVersion.content ?? "",
-                    })
-                  }
-                  disabled={busy || !viewingVersion.content?.trim()}
-                >
-                  Sincronizar con n8n
-                </Button>
+                {detail.crm !== "leadz" && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<IconPlugConnected size={14} />}
+                    onClick={() =>
+                      setSyncTarget({
+                        versionId: viewingVersion.id,
+                        versionNumber: viewingVersion.version_number,
+                        versionContent: viewingVersion.content ?? "",
+                      })
+                    }
+                    disabled={busy || !viewingVersion.content?.trim()}
+                  >
+                    Sincronizar con n8n
+                  </Button>
+                )}
                 {!viewingVersion.is_production && (
                   <Button
                     variant="primary"

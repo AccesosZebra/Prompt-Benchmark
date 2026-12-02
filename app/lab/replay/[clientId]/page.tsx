@@ -92,7 +92,17 @@ export default function ReplayClientPage() {
         </div>
       )}
 
-      {client && (
+      {/* LeadZ keeps its conversations inside LeadZ (Sprint 19): there is no
+          history to read here, and offering to connect a table would mislead. */}
+      {client?.crm === "leadz" && (
+        <EmptyState
+          icon={<IconMessages size={22} />}
+          title="Replay no está disponible para clientes LeadZ"
+          description="Sus conversaciones viven dentro de LeadZ y todavía no se leen desde aquí."
+        />
+      )}
+
+      {client && client.crm !== "leadz" && (
         <div className={`replay-layout${listOpen ? "" : " is-collapsed"}`}>
           {/* Kept mounted while collapsed: a column that unmounts cannot be
               animated, and folding it would also throw away the search you

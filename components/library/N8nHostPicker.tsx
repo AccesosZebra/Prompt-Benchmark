@@ -2,9 +2,14 @@
 
 import type { N8nHost } from "@/lib/db/clients";
 
-type Props = {
-  value: N8nHost;
-  onChange: (value: N8nHost) => void;
+/** "leadz" is not an n8n host: the agent lives inside LeadZ (Sprint 19).
+ *  Only the Nuevo cliente modal offers it. */
+export type AgentHome = N8nHost | "leadz";
+
+type Props<T extends AgentHome> = {
+  value: T;
+  onChange: (value: T) => void;
+  offerLeadz?: boolean;
 };
 
 /**
@@ -14,7 +19,7 @@ type Props = {
  * binding a specific n8n connection/workflow/node is a separate, optional
  * follow-up step that can happen later.
  */
-export function N8nHostPicker({ value, onChange }: Props) {
+export function N8nHostPicker<T extends AgentHome = N8nHost>({ value, onChange, offerLeadz }: Props<T>) {
   return (
     <div className="field">
       <label className="field-label">¿Dónde vive el agente?</label>
@@ -22,17 +27,26 @@ export function N8nHostPicker({ value, onChange }: Props) {
         <button
           type="button"
           className={`chip${value === "zebra" ? " active" : ""}`}
-          onClick={() => onChange("zebra")}
+          onClick={() => onChange("zebra" as T)}
         >
           n8n de Zebra
         </button>
         <button
           type="button"
           className={`chip${value === "own" ? " active" : ""}`}
-          onClick={() => onChange("own")}
+          onClick={() => onChange("own" as T)}
         >
           n8n propio del cliente
         </button>
+        {offerLeadz && (
+          <button
+            type="button"
+            className={`chip${value === "leadz" ? " active" : ""}`}
+            onClick={() => onChange("leadz" as T)}
+          >
+            LeadZ
+          </button>
+        )}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { SegmentPicker } from "@/components/library/SegmentPicker";
 import { AccountInput } from "@/components/library/AccountInput";
 import { BindOnCreateToggle } from "@/components/library/BindOnCreateToggle";
-import { N8nHostPicker } from "@/components/library/N8nHostPicker";
+import { N8nHostPicker, type AgentHome } from "@/components/library/N8nHostPicker";
 import { ProvisionFields, type ProvisionChoice } from "@/components/library/ProvisionFields";
 import type { N8nHost } from "@/lib/db/clients";
 import { DEFAULT_CRM } from "@/lib/crm";
@@ -23,7 +23,11 @@ export function NewClientModal({ open, onClose }: { open: boolean; onClose: () =
   const [segment, setSegment] = useState("");
   const [account, setAccount] = useState("");
   const [notes, setNotes] = useState("");
-  const [n8nHost, setN8nHost] = useState<N8nHost>("zebra");
+  const [home, setHome] = useState<AgentHome>("zebra");
+  const onLeadz = home === "leadz";
+  // LeadZ is not an n8n host, but the column is mandatory: "zebra" is the
+  // honest stand-in (Zebra runs it) and nothing reads it for a LeadZ client.
+  const n8nHost: N8nHost = home === "own" ? "own" : "zebra";
   const [bindAfter, setBindAfter] = useState(false);
   const [provision, setProvision] = useState<ProvisionChoice>({
     duplicateWorkflow: true,
@@ -54,7 +58,7 @@ export function NewClientModal({ open, onClose }: { open: boolean; onClose: () =
   // OUR agents read: none of it exists for a client running its own n8n, so
   // the options are hidden and ignored. Its binding is added later from the
   // client's page, as a manual target.
-  const onZebra = n8nHost === "zebra";
+  const onZebra = home === "zebra";
 
   async function submit() {
     setSaving(true);
@@ -71,7 +75,7 @@ export function NewClientModal({ open, onClose }: { open: boolean; onClose: () =
           n8nHost,
           // Stored on the client so a provisioning retry from its page knows
           // which template to copy. Only meaningful on our own n8n.
-          crm: onZebra ? provision.crm : undefined,
+          crm: onLeadz ? "leadz" : onZebra ? provision.crm : undefined,
         }),
       });
       if (!res.ok) {
@@ -210,8 +214,13 @@ export function NewClientModal({ open, onClose }: { open: boolean; onClose: () =
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>
-          <N8nHostPicker value={n8nHost} onChange={setN8nHost} />
-          {onZebra ? (
+          <N8nHostPicker value={home} onChange={setHome} offerLeadz />
+          {onLeadz ? (
+            <p className="field-hint">
+              El agente vive dentro de LeadZ: no hay flujo de n8n ni tabla que crear. En su
+              ficha eliges la instancia de LeadZ a la que se manda el prompt.
+            </p>
+          ) : onZebra ? (
             <>
               <ProvisionFields
                 clientName={name}
