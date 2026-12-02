@@ -892,6 +892,9 @@ export default function ClientDetailPage() {
             <LeadzInstanceCard
               clientId={id}
               instanceId={detail.leadz_instance_id}
+              versions={detail.versions}
+              productionVersionId={detail.production_version?.id ?? null}
+              leadzVersion={detail.leadz_prompt_version}
               onChanged={load}
               onToast={showToast}
             />

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { IconRefresh } from "@tabler/icons-react";
+import { useCallback, useEffect, useState } from "react";
+import { IconRefresh, IconSend } from "@tabler/icons-react";
 import { Button } from "@/components/ui/Button";
 import { InfoHint } from "@/components/ui/InfoHint";
+import type { LeadzSyncEvent } from "@/lib/db/leadz-sync-events";
+import { leadzErrorHint, leadzSyncMessage } from "@/lib/leadz/messages";
 
 type Instancia = {
   id: string;
@@ -17,23 +19,83 @@ type Instancia = {
  * not answer in time are listed but disabled. The saved slug stays selectable
  * even when the list fails or no longer has it, so the card never looks like
  * it lost the setting.
+ *
+ * Below the picker, the sync state: the last send (or its error, with
+ * "Reintentar" for the production version) and what LeadZ says now, which is
+ * where an edit made by hand in LeadZ's console shows up.
  */
 export function LeadzInstanceCard({
   clientId,
   instanceId,
+  versions,
+  productionVersionId,
+  leadzVersion,
   onChanged,
   onToast,
 }: {
   clientId: string;
   instanceId: string | null;
+  /** To name the Studio version a sync event sent. */
+  versions: { id: string; version_number: string }[];
+  productionVersionId: string | null;
+  /** The counter LeadZ last accepted; reloads the state when it moves. */
+  leadzVersion: number;
   onChanged: () => void;
-  onToast: (message: string) => void;
+  onToast: (message: string, durationMs?: number) => void;
 }) {
   const [instancias, setInstancias] = useState<Instancia[] | null>(null);
   const [sinRespuesta, setSinRespuesta] = useState<Instancia[]>([]);
   const [listError, setListError] = useState<string | null>(null);
   const [selected, setSelected] = useState(instanceId ?? "");
   const [busy, setBusy] = useState(false);
+  const [lastEvent, setLastEvent] = useState<LeadzSyncEvent | null>(null);
+  const [status, setStatus] = useState<{
+    vinculo: { vinculado: boolean; version: number; editado_en_crm: boolean } | null;
+    error?: string;
+  } | null>(null);
+
+  const loadState = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/clients/${clientId}/leadz-sync`);
+      const events: LeadzSyncEvent[] = res.ok ? await res.json() : [];
+      setLastEvent(events[0] ?? null);
+    } catch {
+      setLastEvent(null);
+    }
+    if (!instanceId) return setStatus(null);
+    try {
+      const res = await fetch(`/api/clients/${clientId}/leadz-status`);
+      const data = await res.json();
+      setStatus(res.ok ? data : { vinculo: null, error: data.error ?? "No se pudo leer el estado en LeadZ." });
+    } catch {
+      setStatus({ vinculo: null, error: "No se pudo leer el estado en LeadZ." });
+    }
+  }, [clientId, instanceId]);
+
+  useEffect(() => {
+    loadState();
+  }, [loadState, leadzVersion, productionVersionId]);
+
+  async function retry() {
+    if (!productionVersionId) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/clients/${clientId}/leadz-sync`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ version_id: productionVersionId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo reenviar.");
+      onToast(leadzSyncMessage(data), 7000);
+      if (data.ok) onChanged();
+      else loadState();
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : "No se pudo reenviar.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function loadList(fresh = false) {
     setListError(null);
@@ -144,6 +206,75 @@ export function LeadzInstanceCard({
           {busy ? "Guardando…" : "Guardar"}
         </Button>
       </div>
+
+      {instanceId && (
+        <div style={{ marginTop: "1rem" }}>
+          <p className="section-label" style={{ marginBottom: 4 }}>
+            Sincronización
+          </p>
+          <SyncLine event={lastEvent} versions={versions} />
+          {status?.vinculo?.editado_en_crm && (
+            <p className="form-error" role="status">
+              Alguien editó el prompt a mano en LeadZ después de la última sincronización. La
+              próxima versión que promuevas lo reemplaza; el texto editado queda en el log de LeadZ.
+            </p>
+          )}
+          {status?.vinculo && !status.vinculo.vinculado && (
+            <p className="field-hint">
+              LeadZ la tiene desvinculada: el prompt se edita allá. Promover una versión la vuelve a
+              vincular.
+            </p>
+          )}
+          {status?.error && <p className="field-hint">{status.error}</p>}
+          {lastEvent?.status === "error" && productionVersionId && (
+            <div className="row-between" style={{ justifyContent: "flex-end", marginTop: 8 }}>
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<IconSend size={13} />}
+                onClick={retry}
+                disabled={busy}
+              >
+                {busy ? "Enviando…" : "Reintentar"}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+function SyncLine({
+  event,
+  versions,
+}: {
+  event: LeadzSyncEvent | null;
+  versions: { id: string; version_number: string }[];
+}) {
+  if (!event) {
+    return (
+      <p className="field-hint">Todavía no se ha mandado nada. Se manda al promover una versión.</p>
+    );
+  }
+  const when = new Date(event.created_at).toLocaleString("es-MX", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const studio = versions.find((v) => v.id === event.version_id)?.version_number;
+  if (event.status === "success") {
+    return (
+      <p className="field-hint">
+        {studio ? `${studio} enviada` : "Enviada"} como v{event.leadz_version} · {when}
+        {event.resultado === "sin_cambios" ? " · ya estaba" : ""}
+      </p>
+    );
+  }
+  return (
+    <p className="form-error" role="alert">
+      {studio ? `${studio} no se envió` : "No se envió"} · {when}. {leadzErrorHint(event.codigo, event.mensaje)}
+    </p>
   );
 }
