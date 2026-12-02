@@ -276,6 +276,18 @@ radios, los hairlines y el foco del design system; las desviaciones que
 sobrevivan están escritas donde viven, con su porqué; y una pieza nueva se
 construye leyendo la skill, no copiando estilos de una pantalla vecina.
 
+## Sprint 20: LeadZ como tercer CRM ⏳
+
+LeadZ es el CRM propio de Zebra: el agente vive dentro de LeadZ, sin n8n. El
+Studio solo le manda el system prompt a la instancia del cliente cuando se
+promueve una versión. Plan y tickets (L1 a L6) en `docs/SPRINT-20-leadz-plan.md`;
+migración `034_leadz.sql` ya aplicada. Código completo, pendiente la prueba
+punta a punta contra una instancia real de LeadZ.
+
+Fuera de alcance por ahora: Replay e historial para clientes LeadZ, la vista de
+diferencias cuando alguien edita el prompt en LeadZ, y ofrecer LeadZ en
+"Importar existente".
+
 ---
 
 ## Future (not in current scope)

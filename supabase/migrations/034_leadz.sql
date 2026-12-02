@@ -1,6 +1,6 @@
 -- ============================================================
 -- ZEBRA · PROMPT STUDIO · Migration 034
--- LeadZ as a third CRM (Sprint 19)
+-- LeadZ as a third CRM (Sprint 20)
 -- Run once in the Supabase SQL Editor
 -- ============================================================
 --

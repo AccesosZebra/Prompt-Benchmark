@@ -1,5 +1,5 @@
 /**
- * Client for the LeadZ hub's Prompt Studio API (Sprint 19).
+ * Client for the LeadZ hub's Prompt Studio API (Sprint 20).
  *
  * Server-side only: it carries the plaintext key. Every call goes from our
  * server to the hub (the API has no CORS on purpose). Contract in the LeadZ

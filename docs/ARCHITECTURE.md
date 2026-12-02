@@ -585,6 +585,48 @@ prefix `chats_`. "Bad Boys Toys" becomes `chats_BadBoysToys`.
 Not covered: renaming a client leaves both the workflow and the table under
 the old name, and archiving a client deletes neither.
 
+## LeadZ prompt sync
+
+Sprint 20. A client with `crm = 'leadz'` has no n8n: on promote, its prompt is
+sent to its LeadZ instance through the LeadZ hub API
+(`https://hooks.zebraos.mx/v1/prompt-studio`). The contract (endpoints, error
+codes, retry advice) lives in the LeadZ repo's `prompt-studio-integration`
+docs; this section is only our side.
+
+| Piece | File |
+|---|---|
+| Schema: `clients.leadz_instance_id`, `clients.leadz_prompt_version`, `leadz_settings`, `leadz_sync_events` | `supabase/migrations/034_leadz.sql` |
+| HTTP client (server only, never throws, returns LeadZ's `codigo`) | `lib/leadz/client.ts` |
+| Connection (URL + key encrypted with `KEY_ENCRYPTION_SECRET`) | `lib/db/leadz-settings.ts`, `app/api/integrations/leadz/` |
+| Send logic and its log | `lib/leadz/sync.ts`, `lib/leadz/next-step.ts`, `lib/db/leadz-sync-events.ts` |
+| Trigger | `app/api/versions/[id]/promote/route.ts` (server side, after the promotion is saved) |
+| Retry, history, live state, instance picker | `app/api/clients/[id]/leadz-sync/`, `leadz-status/`, `leadz-instance/` |
+| UI | `components/settings/LeadzCard.tsx`, `components/library/LeadzInstanceCard.tsx` |
+
+**Version numbers.** LeadZ wants `{ contenido, prompt_id, version }` with an
+integer `version` that grows per `prompt_id`. Ours is text ("v1.3") and does not
+change on promote, so each client keeps a counter, `leadz_prompt_version`:
+
+- `prompt_id` is the client's uuid.
+- Every send uses `counter + 1`; the counter moves only when LeadZ answers 200,
+  to the version LeadZ reports in `vinculo.version`.
+- A send whose answer was lost is retried with the same number, and LeadZ
+  answers `sin_cambios` without writing twice.
+- `version_vieja` / `version_en_uso` (LeadZ already holds that number, e.g. an
+  instance linked before) jump to `version_actual + 1`, once.
+- Changing the client's instance resets the counter to 0 and unlinks the old
+  instance (`DELETE /vinculo`, best effort).
+
+**Retries.** One retry after 2 s for a 502 or a network error, inside the
+request. Timeouts (30 s each) and 429 are not retried inline; they end as an
+error the card offers to resend. LeadZ's guide suggests a longer ladder (10 s,
+60 s, 5 min, 30 min) that needs a job queue: left out on purpose, marked with a
+`shortcut:` comment in `lib/leadz/sync.ts`.
+
+**Security.** The key is a server secret: it is decrypted only in
+`getLeadzCreds()` and sent only from our server to the hub (the hub has no CORS
+on purpose). The browser only ever sees `••••` plus the last four characters.
+
 ## Uploads TTL
 
 - Editor / Creator file attachments go to Supabase Storage bucket

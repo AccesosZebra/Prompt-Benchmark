@@ -2,7 +2,7 @@
 
 import type { N8nHost } from "@/lib/db/clients";
 
-/** "leadz" is not an n8n host: the agent lives inside LeadZ (Sprint 19).
+/** "leadz" is not an n8n host: the agent lives inside LeadZ (Sprint 20).
  *  Only the Nuevo cliente modal offers it. */
 export type AgentHome = N8nHost | "leadz";
 

@@ -92,7 +92,7 @@ export default function ReplayClientPage() {
         </div>
       )}
 
-      {/* LeadZ keeps its conversations inside LeadZ (Sprint 19): there is no
+      {/* LeadZ keeps its conversations inside LeadZ (Sprint 20): there is no
           history to read here, and offering to connect a table would mislead. */}
       {client?.crm === "leadz" && (
         <EmptyState

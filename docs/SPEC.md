@@ -279,6 +279,39 @@ URL, API key, "Probar conexión"). Multiple instances are supported (the
 team's own n8n, plus any client instance that shares credentials), even
 though today almost everything lives in the team's own instance.
 
+#### LeadZ (Sprint 20)
+
+LeadZ is Zebra's own CRM, and the third one a client can run on (after Kommo
+and Go High Level). Its agent lives inside LeadZ: there is no n8n flow and no
+history table, so the only thing the Studio sends is the system prompt.
+
+- **Creating one.** "+ Nuevo cliente" offers **LeadZ** as a third answer to
+  "¿Dónde vive el agente?". With it the modal hides every n8n option and the
+  client is created with `crm = 'leadz'`. "Importar existente" does not offer
+  it yet.
+- **The instance.** The client's page swaps the n8n cards (deploy, sync
+  history, conversation history) for **Instancia de LeadZ**: a picker over the
+  LeadZ instances that have the agent turned on (Switch 1), with the ones that
+  did not answer in time shown disabled. Changing or removing the instance
+  unlinks the old one in LeadZ (its prompt stays there as it was).
+- **Publishing.** "Promover a producción", from the Library or the Editor,
+  sends the version to the instance right away, and the toast says what LeadZ
+  answered. The promotion is saved first: if LeadZ fails, the version is still
+  in production and the card shows the error with **Reintentar**.
+- **Versions in LeadZ.** LeadZ numbers its versions with an integer that only
+  grows, separate from our "v1.3". Every send is a new LeadZ version, so
+  promoting an older Studio version (going back from v1.7 to v1.5) arrives in
+  LeadZ as the newest one, with the older text.
+- **Edits made in LeadZ.** The prompt can still be edited by hand in LeadZ's
+  console. The card asks LeadZ and warns when that happened; the next version
+  promoted replaces the edit (LeadZ keeps the replaced text in its own log). A
+  diff to bring that edit back into a new version is planned, not built.
+- **Not for LeadZ clients (yet):** Replay and the conversation history. Their
+  conversations live inside LeadZ.
+
+**Settings → LeadZ**: the hub's URL and the key LeadZ issued for Prompt
+Studio, stored encrypted, with "Probar conexión". One for the whole workspace.
+
 ## Cross-cutting rules
 
 - **The prompt under test is untouchable.** What the user types/pastes is

@@ -20,7 +20,8 @@ An internal tool for the Zebra agency's paid media team. Four sections:
 - **Library** — clients, versions, import existing prompts.
 
 The product output is always: a clean prompt the user copies to clipboard
-and pastes into the corresponding n8n node.
+and pastes into the corresponding n8n node. For a LeadZ client (Sprint 20) there
+is no n8n node: promoting sends the prompt to its LeadZ instance instead.
 
 ## Where to find what
 
@@ -34,6 +35,7 @@ and pastes into the corresponding n8n node.
 | All sprints overview | `docs/ROADMAP.md` |
 | Sprint plans (all complete, archived) | `docs/SPRINT-1-archive.md` … `docs/SPRINT-9-archive.md` (no Sprint 7 file, see `docs/N8N-SYNC-PLAN.md`) |
 | Database schema source of truth | `supabase/migrations/` |
+| LeadZ sync: version counter, retries, files | `docs/ARCHITECTURE.md` ("LeadZ prompt sync") |
 | The seven canonical `estado` values and the contract both personas get | `lib/estados.ts` |
 
 ## Rules of engagement
@@ -81,6 +83,13 @@ and pastes into the corresponding n8n node.
    sentence instead.
 
 ## Active sprint
+
+Sprint 20, **LeadZ**: a third CRM where the agent lives inside LeadZ, Zebra's
+own CRM, with no n8n. Promoting a LeadZ client's version sends the system
+prompt to its LeadZ instance through the LeadZ hub API. Plan in
+`docs/SPRINT-20-leadz-plan.md`, design in `docs/ARCHITECTURE.md` ("LeadZ prompt
+sync"). Code complete and `034_leadz.sql` already applied; pending end to end
+verification against a real LeadZ instance.
 
 Sprint 18, **Demo**: a fourth Lab mode where the one testing is the client. A
 shareable link, `/prueba/<token>`, gives them the Playground chat with no admin

@@ -886,7 +886,7 @@ export default function ClientDetailPage() {
               key when they gave one, by hand otherwise, so the deployment card
               shows either way. Herramientas is ours either way, which is why it
               sits last on both branches. */}
-          {/* LeadZ (Sprint 19): no n8n and no history table, so the only
+          {/* LeadZ (Sprint 20): no n8n and no history table, so the only
               deploy card is the instance the prompt is sent to. */}
           {detail.crm === "leadz" ? (
             <LeadzInstanceCard

@@ -1,5 +1,5 @@
 /**
- * Sends a version's prompt to the client's LeadZ instance (Sprint 19).
+ * Sends a version's prompt to the client's LeadZ instance (Sprint 20).
  *
  * The version number LeadZ gets is ours, per client (clients.leadz_prompt_version),
  * not the Studio's "v1.3": LeadZ wants an integer that grows on every publish,
