@@ -86,6 +86,9 @@ export const CHATS_TABLE = "chats";
 export const LEAD_ID_COLUMN: Record<Crm, string> = {
   kommo: "id_de_kommo",
   ghl: "id_crm",
+  // Unreachable: LeadZ clients never get a chats table (provisionClient skips
+  // them). Present only so the Record stays total.
+  leadz: "id_crm",
 };
 
 /**

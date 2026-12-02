@@ -44,6 +44,13 @@ export type Client = {
    *  (chats_<Cliente>), or null when no history is connected yet. Set by
    *  auto-match on creation or by hand in the Library. See lib/db/chats-history. */
   chats_table: string | null;
+  /** LeadZ only (migration 034): the instance slug the prompt is sent to, or
+   *  null until one is picked. */
+  leadz_instance_id: string | null;
+  /** LeadZ only: the last version number LeadZ accepted. The next send uses
+   *  this + 1; see lib/leadz. Our "v1.3" is not an integer and does not change
+   *  on promote, so LeadZ gets its own counter. */
+  leadz_prompt_version: number;
   created_at: string;
   updated_at: string;
 };
@@ -80,7 +87,12 @@ type NestedVersion = {
  * an undefined CRM would travel into a request as the string "undefined".
  */
 function toClient(row: any): Client {
-  return { ...(row as Client), crm: (row.crm as Crm) ?? DEFAULT_CRM };
+  return {
+    ...(row as Client),
+    crm: (row.crm as Crm) ?? DEFAULT_CRM,
+    leadz_instance_id: row.leadz_instance_id ?? null,
+    leadz_prompt_version: row.leadz_prompt_version ?? 0,
+  };
 }
 
 function toSummary(row: any, pendingClientIds: Set<string>): ClientSummary {
@@ -248,7 +260,8 @@ export async function createClient(input: {
   // name matches one in the "chats" DB. Never blocks creation (returns null if
   // the chats DB is unconfigured/unreachable); existing clients with a
   // different table name are connected by hand in the Library.
-  const chatsTable = await suggestChatsTable(input.name);
+  // LeadZ agents keep their conversations inside LeadZ: nothing to connect.
+  const chatsTable = input.crm === "leadz" ? null : await suggestChatsTable(input.name);
   const { data: client, error } = await sb
     .from("clients")
     .insert({
@@ -304,6 +317,8 @@ export async function updateClient(
     crm?: Crm;
     chats_table?: string | null;
     account?: string | null;
+    leadz_instance_id?: string | null;
+    leadz_prompt_version?: number;
   },
 ): Promise<Client> {
   const sb = getSupabase();
@@ -316,6 +331,8 @@ export async function updateClient(
   if (input.n8n_host !== undefined) patch.n8n_host = input.n8n_host;
   if (input.crm !== undefined) patch.crm = input.crm;
   if (input.chats_table !== undefined) patch.chats_table = input.chats_table;
+  if (input.leadz_instance_id !== undefined) patch.leadz_instance_id = input.leadz_instance_id;
+  if (input.leadz_prompt_version !== undefined) patch.leadz_prompt_version = input.leadz_prompt_version;
 
   const { data, error } = await sb
     .from("clients")

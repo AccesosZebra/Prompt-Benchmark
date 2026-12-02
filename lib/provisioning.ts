@@ -255,6 +255,8 @@ export async function provisionClient(
   if (!client) throw new Error("Cliente no encontrado.");
 
   const result: ProvisioningResult = { workflow: null, chats: null };
+  // A LeadZ agent lives inside the CRM: no n8n flow and no chats table to make.
+  if (client.crm === "leadz") return result;
 
   if (opts.duplicateWorkflow) {
     const crm = opts.crm ?? client.crm ?? DEFAULT_CRM;
@@ -317,8 +319,10 @@ export type TemplateOption = {
   workflowName: string | null;
 };
 
-/** A connection's template for one CRM. Kommo keeps the unsuffixed columns. */
+/** A connection's template for one CRM. Kommo keeps the unsuffixed columns.
+ *  LeadZ has no n8n flow, so it never has a template. */
 function templateIdFor(conn: MaskedConnection, crm: Crm): string | null {
+  if (crm === "leadz") return null;
   return crm === "ghl" ? conn.template_workflow_id_ghl : conn.template_workflow_id;
 }
 
